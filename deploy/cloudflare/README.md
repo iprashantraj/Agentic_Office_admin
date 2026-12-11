@@ -41,9 +41,11 @@ anything that must post here later needs an Access service token.
 ```
 for h in api auth admin langfuse; do $CF tunnel route dns agentic-office $h.agenticoffice.work; done
 docker run -d --name ao-cloudflared --restart unless-stopped --network host --user $(id -u):$(id -g) -v $D:/etc/cloudflared:ro \
-  cloudflare/cloudflared:latest tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+  cloudflare/cloudflared:latest tunnel --no-autoupdate --protocol http2 --config /etc/cloudflared/config.yml run
 docker logs ao-cloudflared 2>&1 | grep 'Registered tunnel connection'    # four connections
 ```
+`--protocol http2` because the host's network blocks QUIC (UDP 7844) to Cloudflare: without it the tunnel times out
+("failed to dial to edge with quic") and every name answers 530.
 
 ## 5. Google
 In the OAuth client Keycloak uses, add the authorized redirect URI
