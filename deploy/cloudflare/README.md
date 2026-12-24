@@ -4,7 +4,7 @@
 |---|---|---|
 | `api.agenticoffice.work` | API gate `127.0.0.1:18183` (`/v1/*`, `/healthz`, `/status`) | public |
 | `auth.agenticoffice.work` | Keycloak gate `127.0.0.1:18181` (`/realms/agentic-office/*`, `/resources/*`) | public |
-| `admin.agenticoffice.work` | admin console `127.0.0.1:8791` | admins, through Cloudflare Access |
+| `admin.agenticoffice.work` | admin console `127.0.0.1:8791` | public page; the console's own Keycloak sign-in and admin check |
 | `langfuse.agenticoffice.work` | Langfuse web `100.95.14.113:3000`, its tailnet port (from `~/ao-langfuse`, not this repo) | team, through Cloudflare Access |
 
 The console is one name only: it builds every sign-in return address from `AUTH_BASE_URL`, so its sign-in pages and the admin pages must
@@ -28,14 +28,15 @@ sed "s#<TUNNEL_ID>#<id>#" ~/ao-platform/deploy/cloudflare/config.yml > $D/config
 docker run --rm -v $D:/etc/cloudflared cloudflare/cloudflared:latest tunnel --config /etc/cloudflared/config.yml ingress validate
 ```
 
-## 3. Cloudflare Access on admin and langfuse (before their DNS records exist)
-Zero Trust > Access > Applications > Add > Self-hosted: domain `admin.agenticoffice.work` (whole name, no path), session 24 h.
-Policy: Allow, Emails = each admin's address (or a One-time PIN / Google login method limited to those emails). Save it.
-The console still asks for its own Keycloak sign-in and checks the admin role behind this; Access only keeps everyone else off the page.
-
-Same again for `langfuse.agenticoffice.work`, Emails = each teammate who reads traces. Langfuse's own login stays behind it. Traces are
+## 3. Cloudflare Access on langfuse (before its DNS record exists)
+Zero Trust > Access > Applications > Add > Self-hosted: domain `langfuse.agenticoffice.work` (whole name, no path), session 1 month (each browser is asked once a month).
+Policy: Allow, Emails = each teammate who reads traces. Save it. Langfuse's own login stays behind it. Traces are
 not sent through this name (Hermes and the telemetry relay post to Langfuse on the tailnet or 127.0.0.1), so Access only meets browsers;
 anything that must post here later needs an Access service token.
+
+`admin.agenticoffice.work` had the same until 2026-12-24, when the owner had it switched off: the console's Keycloak sign-in is the only door.
+Its Access application is still there with a policy `Bypass - console has its own login` (Everyone). To put the Cloudflare login back,
+remove that policy from the `admin` application; the `Admins` email policy under it then applies again.
 
 ## 4. DNS and start
 ```
@@ -80,7 +81,7 @@ set `NEXTAUTH_URL=https://langfuse.agenticoffice.work`. Its port stays on the ta
 Then `docker compose up -d --remove-orphans langfuse-web langfuse-worker` there.
 
 `AUTH_ISSUER` must equal the console's `AUTH_BASE_URL`; tokens from the old Better Auth sign-in stop working (people sign in again through Keycloak).
-The console is probed on its internal address because Access answers the public one with a login page.
+The console is probed on its internal address, so the probe does not depend on the tunnel.
 
 Then, from `~/ao-platform`:
 ```
@@ -94,8 +95,8 @@ deploy/stack.sh console up -d
 tests/tools/api-gate-check.sh https://api.agenticoffice.work
 tests/tools/keycloak-gate-check.sh https://auth.agenticoffice.work
 ```
-Open `https://admin.agenticoffice.work/admin`: Access login, then Keycloak sign-in, then the console. From a browser that is not an admin's,
-the Access page must be the end of the road. `https://api.agenticoffice.work/status` shows all three probes up.
+Open `https://admin.agenticoffice.work/admin`: Keycloak sign-in, then the console. Someone who signs in and is not an admin must end on
+"That page is for administrators". `https://api.agenticoffice.work/status` shows all three probes up.
 `https://langfuse.agenticoffice.work`: Access login, then the Langfuse login, and it stays on that address after signing in; the console's
 Traces link opens it. From a browser not on the teammate list, the Access page must be the end of the road.
 

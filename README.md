@@ -46,7 +46,7 @@ payment credentials or a help-assistant key.
 - Help assistant: `deploy/scripts/set-help-keys.sh` on the host (keys are typed hidden, stored mode 600, never printed), then
   `node services/api/evals/run-help-eval.ts` to measure retrieval and pick `AO_HELP_MIN_SCORE`.
 - Public doors: Cloudflare Tunnel on agenticoffice.work (`api.` the API gate, also `/status`; `auth.` the Keycloak gate; `admin.` the
-  console behind Cloudflare Access). Setup, env values and rollback in `deploy/cloudflare/README.md`.
+  console, behind its own Keycloak sign-in). Setup, env values and rollback in `deploy/cloudflare/README.md`.
 
 ## Rules that hold everywhere
 No secret is printed, logged or committed. A webhook is an observation, never proof of payment. Admins never see document content, prompts,

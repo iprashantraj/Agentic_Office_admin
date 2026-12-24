@@ -12,10 +12,10 @@ ingress:
   # The Keycloak gate: sign-in pages and tokens for the realm only; Keycloak's own administration answers 404 there.
   - hostname: auth.agenticoffice.work
     service: http://127.0.0.1:18181
-  # The admin console. A Cloudflare Access application must cover this whole name before the DNS record is added (README step 4).
+  # The admin console: public page, guarded by its own Keycloak sign-in and admin check (no Cloudflare login since 2026-12-24, README step 3).
   - hostname: admin.agenticoffice.work
     service: http://127.0.0.1:8791
-  # Langfuse (traces), from ~/ao-langfuse, not this repo. Covered by its own Access application like admin (README step 3), with
+  # Langfuse (traces), from ~/ao-langfuse, not this repo. Covered by a Cloudflare Access application (README step 3), with
   # Langfuse's login behind it. It listens on the host's tailnet address only (teammates and Hermes reach it there too).
   - hostname: langfuse.agenticoffice.work
     service: http://100.95.14.113:3000
